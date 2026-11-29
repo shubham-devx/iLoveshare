@@ -1,10 +1,15 @@
-// iLoveShare - Core Constants
+// iLoveShares - Core Constants
 
-export const APP_NAME = 'iLoveShare';
+export const APP_NAME = 'iLoveShares';
 export const APP_TAGLINE = 'Every feeling deserves a beautiful way to be shared.';
+/**
+ * Production canonical origin. Always https://iloveshares.in in production.
+ * Falls back to NEXT_PUBLIC_APP_URL for staging/preview, then localhost for dev.
+ */
+export const SITE_URL = 'https://iloveshares.in';
 export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 export const APP_DESCRIPTION =
-  'iLoveShare is a premium digital celebration platform where you can create and send personalized digital experiences to partners, family, and friends.';
+  'iLoveShares is a digital celebration platform where you can create and send personalized experiences — birthday surprises, love letters, proposals, anniversary dedications, and more — to the people who matter most.';
 
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;

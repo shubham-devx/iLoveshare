@@ -4,7 +4,14 @@ import { ROUTES, EXPERIENCE_TYPES } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: 'Explore Experiences',
-  description: 'Browse all types of personalized digital experiences you can create on iLoveShare.',
+  description:
+    'Browse all types of personalized digital experiences you can create on iLoveShares — from birthday surprises and love letters to wedding invitations and proposals.',
+  alternates: {
+    canonical: 'https://iloveshares.in/explore',
+  },
+  openGraph: {
+    url: 'https://iloveshares.in/explore',
+  },
 };
 
 // Statically generated — revalidate every 24 hours

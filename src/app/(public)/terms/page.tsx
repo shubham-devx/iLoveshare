@@ -1,8 +1,16 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Terms & Conditions – iLoveShare',
-  description: 'Read the Terms and Conditions governing your use of the iLoveShare platform.',
+  title: 'Terms & Conditions',
+  description:
+    'Read the Terms and Conditions governing your use of the iLoveShares platform.',
+  alternates: {
+    canonical: 'https://iloveshares.in/terms',
+  },
+  robots: {
+    index: true,
+    follow: false,
+  },
 };
 
 export default function TermsPage() {
@@ -15,17 +23,17 @@ export default function TermsPage() {
             <h1 className="font-serif text-4xl font-bold text-brand-text mt-3 mb-6">Terms & Conditions</h1>
             <div className="text-brand-muted space-y-6">
               <p className="text-base text-brand-text">
-                By using <strong>iLoveShare</strong>, you agree to these Terms and Conditions. Please read them carefully.
+                By using <strong>iLoveShares</strong>, you agree to these Terms and Conditions. Please read them carefully.
               </p>
 
               <section>
                 <h2 className="font-serif text-xl font-bold text-brand-text mb-2">1. Use of the Platform</h2>
-                <p>iLoveShare is intended for personal, non-commercial use to create and share digital celebrations and surprises. You must be at least 13 years of age to use this platform.</p>
+                <p>iLoveShares is intended for personal, non-commercial use to create and share digital celebrations and surprises. You must be at least 13 years of age to use this platform.</p>
               </section>
 
               <section>
                 <h2 className="font-serif text-xl font-bold text-brand-text mb-2">2. User Content</h2>
-                <p>You are solely responsible for any content you create, upload, or share on iLoveShare. You must not upload content that is illegal, harmful, offensive, or infringes on intellectual property rights. We reserve the right to remove content that violates these terms.</p>
+                <p>You are solely responsible for any content you create, upload, or share on iLoveShares. You must not upload content that is illegal, harmful, offensive, or infringes on intellectual property rights. We reserve the right to remove content that violates these terms.</p>
               </section>
 
               <section>
@@ -45,12 +53,12 @@ export default function TermsPage() {
 
               <section>
                 <h2 className="font-serif text-xl font-bold text-brand-text mb-2">5. Intellectual Property</h2>
-                <p>The iLoveShare brand, design, and technology are the intellectual property of iLoveShare. User-created content remains the property of the creator.</p>
+                <p>The iLoveShares brand, design, and technology are the intellectual property of iLoveShares. User-created content remains the property of the creator.</p>
               </section>
 
               <section>
                 <h2 className="font-serif text-xl font-bold text-brand-text mb-2">6. Disclaimer</h2>
-                <p>iLoveShare is provided &ldquo;as is&rdquo; without any warranties. We are not liable for any indirect, incidental, or consequential damages arising from your use of the platform.</p>
+                <p>iLoveShares is provided &ldquo;as is&rdquo; without any warranties. We are not liable for any indirect, incidental, or consequential damages arising from your use of the platform.</p>
               </section>
 
               <section>

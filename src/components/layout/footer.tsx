@@ -33,11 +33,11 @@ export function Footer() {
             <Link
               href={ROUTES.HOME}
               className="inline-flex items-center bg-white/95 rounded-2xl px-4 py-2 shadow-soft mb-4 hover:bg-white transition-colors"
-              aria-label="iLoveShare Home"
+              aria-label="iLoveShares Home"
             >
               <Image
                 src="/logo.png"
-                alt="iLoveShare"
+                alt="iLoveShares"
                 width={100}
                 height={64}
                 className="h-12 w-auto object-contain"

@@ -42,10 +42,10 @@ export function Navigation() {
       <div className="container-custom">
         <nav className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
-          <Link href={ROUTES.HOME} className="flex items-center group" aria-label="iLoveShare Home">
+          <Link href={ROUTES.HOME} className="flex items-center group" aria-label="iLoveShares Home">
             <Image
               src="/logo.png"
-              alt="iLoveShare"
+              alt="iLoveShares"
               width={94}
               height={60}
               priority
@@ -157,10 +157,10 @@ export function DashboardNavigation({ user }: { user: { email?: string; full_nam
   return (
     <header className="fixed top-0 left-0 right-0 z-50 glass border-b border-brand-border">
       <div className="flex items-center justify-between h-16 px-4 md:px-6">
-        <Link href={ROUTES.HOME} className="flex items-center group" aria-label="iLoveShare Home">
+        <Link href={ROUTES.HOME} className="flex items-center group" aria-label="iLoveShares Home">
           <Image
             src="/logo.png"
-            alt="iLoveShare"
+            alt="iLoveShares"
             width={78}
             height={50}
             priority

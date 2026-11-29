@@ -26,11 +26,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return {
     title: `A special surprise for ${experience.recipient_name} from ${experience.sender_name}`,
-    description: `Open this beautiful personalized experience created just for you on iLoveShare.`,
+    description: `Open this beautiful personalized experience created just for you on iLoveShares.`,
     robots: { index: false, follow: false },
     openGraph: {
       title: `💝 You have a special surprise!`,
-      description: `${experience.sender_name} has created something beautiful just for you on iLoveShare.`,
+      description: `${experience.sender_name} has created something beautiful just for you on iLoveShares.`,
     },
   };
 }

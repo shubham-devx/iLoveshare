@@ -1,8 +1,16 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy – iLoveShare',
-  description: 'Read our Privacy Policy to understand how iLoveShare collects, uses, and protects your personal data.',
+  title: 'Privacy Policy',
+  description:
+    'Read our Privacy Policy to understand how iLoveShares collects, uses, and protects your personal data.',
+  alternates: {
+    canonical: 'https://iloveshares.in/privacy',
+  },
+  robots: {
+    index: true,
+    follow: false,
+  },
 };
 
 export default function PrivacyPage() {
@@ -15,7 +23,7 @@ export default function PrivacyPage() {
             <h1 className="font-serif text-4xl font-bold text-brand-text mt-3 mb-6">Privacy Policy</h1>
             <div className="prose prose-sm max-w-none text-brand-muted space-y-6">
               <p className="text-base text-brand-text">
-                At <strong>iLoveShare</strong>, we take your privacy seriously. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform.
+                At <strong>iLoveShares</strong>, we take your privacy seriously. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform.
               </p>
 
               <section>

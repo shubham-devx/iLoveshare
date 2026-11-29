@@ -2,7 +2,14 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'About Us',
-  description: 'Learn about iLoveShare and our mission to make every feeling beautiful.',
+  description:
+    'Learn about iLoveShares — our story, mission, and why we believe every feeling deserves a beautiful way to be shared.',
+  alternates: {
+    canonical: 'https://iloveshares.in/about',
+  },
+  openGraph: {
+    url: 'https://iloveshares.in/about',
+  },
 };
 
 // Statically generated — revalidate every 24 hours
@@ -14,7 +21,7 @@ export default function AboutPage() {
       <div className="container-custom max-w-4xl">
         <div className="text-center mb-16">
           <h1 className="font-serif text-5xl font-bold text-brand-text mb-4">
-            About iLoveShare
+            About iLoveShares
           </h1>
           <p className="text-brand-muted text-xl italic font-display">
             Every feeling deserves a beautiful way to be shared.
@@ -25,13 +32,13 @@ export default function AboutPage() {
           <div className="p-8 rounded-3xl bg-brand-surface border border-brand-border">
             <h2 className="font-serif text-3xl font-bold text-brand-text mb-4">Our Story</h2>
             <p className="text-brand-muted leading-relaxed">
-              iLoveShare was born from a simple belief — that the people we love deserve more than a quick message. 
+              iLoveShares was born from a simple belief — that the people we love deserve more than a quick message. 
               We built this platform because we believe that every emotion, every milestone, every &ldquo;I love you&rdquo; 
               deserves to be wrapped in something as beautiful as the feeling itself.
             </p>
             <p className="text-brand-muted leading-relaxed mt-4">
               We started with a birthday, a message, and the dream of making someone&apos;s day truly unforgettable. 
-              Today, thousands of people across India and around the world use iLoveShare to celebrate the moments that matter most.
+              Today, thousands of people across India and around the world use iLoveShares to celebrate the moments that matter most.
             </p>
           </div>
 

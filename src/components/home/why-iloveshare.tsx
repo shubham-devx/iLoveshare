@@ -48,13 +48,13 @@ export function WhyLovora() {
           className="text-center mb-16"
         >
           <span className="text-brand-primary text-sm font-medium uppercase tracking-widest">
-            Why iLoveShare?
+            Why iLoveShares?
           </span>
           <h2 className="font-serif text-4xl md:text-5xl font-bold text-brand-text mt-3 mb-4">
             More Than a Greeting Card
           </h2>
           <p className="text-brand-muted text-lg max-w-2xl mx-auto">
-            iLoveShare is a complete celebration platform that turns ordinary moments into extraordinary memories.
+            iLoveShares is a complete celebration platform that turns ordinary moments into extraordinary memories.
           </p>
         </motion.div>
 

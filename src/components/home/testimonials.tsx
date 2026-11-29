@@ -8,14 +8,14 @@ const testimonials = [
     name: 'Priya Sharma',
     role: 'Mumbai',
     rating: 5,
-    text: 'I created a birthday surprise for my husband and he was in tears! The animated cake, our photos, and my voice note made it so special. iLoveShare is truly magical.',
+    text: 'I created a birthday surprise for my husband and he was in tears! The animated cake, our photos, and my voice note made it so special. iLoveShares is truly magical.',
     avatar: '👩',
   },
   {
     name: 'Rahul Verma',
     role: 'Delhi',
     rating: 5,
-    text: 'Used it to propose to my girlfriend. The interactive Yes/No experience was breathtaking. She said YES! Thank you iLoveShare for making our moment perfect.',
+    text: 'Used it to propose to my girlfriend. The interactive Yes/No experience was breathtaking. She said YES! Thank you iLoveShares for making our moment perfect.',
     avatar: '👨',
   },
   {
@@ -66,7 +66,7 @@ export function TestimonialsSection() {
             Stories of Unforgettable Moments
           </h2>
           <p className="text-brand-muted text-lg max-w-2xl mx-auto">
-            See how people use iLoveShare to turn birthdays, proposals, and milestones into lasting memories.
+            See how people use iLoveShares to turn birthdays, proposals, and milestones into lasting memories.
           </p>
         </motion.div>
 

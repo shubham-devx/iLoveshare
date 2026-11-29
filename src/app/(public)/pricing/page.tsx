@@ -4,7 +4,14 @@ import { ROUTES } from '@/lib/constants';
 
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: 'Choose the perfect plan for your celebration needs.',
+  description:
+    'Start free on iLoveShares and upgrade when you are ready. Create personalized digital celebrations with no hidden fees.',
+  alternates: {
+    canonical: 'https://iloveshares.in/pricing',
+  },
+  openGraph: {
+    url: 'https://iloveshares.in/pricing',
+  },
 };
 
 // Statically generated — revalidate every 24 hours

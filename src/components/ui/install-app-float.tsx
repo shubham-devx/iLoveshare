@@ -109,7 +109,7 @@ export function InstallAppFloat() {
                 <div className="w-9 h-9 rounded-xl bg-brand-primary/10 flex items-center justify-center">
                   <Smartphone className="w-5 h-5 text-brand-primary" />
                 </div>
-                <h3 className="font-serif text-lg font-bold">Install iLoveShare</h3>
+                <h3 className="font-serif text-lg font-bold">Install iLoveShares</h3>
               </div>
               <button
                 type="button"
