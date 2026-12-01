@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { ROUTES } from '@/lib/constants';
 import { ResponsesManager } from '@/components/dashboard/responses-manager';
@@ -11,27 +11,25 @@ export const metadata: Metadata = {
 };
 
 export default async function ResponsesPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCachedUser();
   if (!user) redirect(ROUTES.LOGIN);
 
-  const { data: experiences } = await supabase
-    .from('experiences')
-    .select('id, title, type, recipient_name, token')
-    .eq('user_id', user.id)
-    .eq('is_deleted', false);
-
-  const expIds = (experiences || []).map((e: { id: string }) => e.id);
-  let responses: ExperienceResponse[] = [];
-
-  if (expIds.length > 0) {
-    const { data } = await supabase
+  const supabase = await createClient();
+  const [{ data: experiences }, { data: responsesData }] = await Promise.all([
+    supabase
+      .from('experiences')
+      .select('id, title, type, recipient_name, token')
+      .eq('user_id', user.id)
+      .eq('is_deleted', false),
+    supabase
       .from('experience_responses')
-      .select('*')
-      .in('experience_id', expIds)
-      .order('created_at', { ascending: false });
-    responses = (data || []) as ExperienceResponse[];
-  }
+      .select('*, experiences!inner(user_id, is_deleted)')
+      .eq('experiences.user_id', user.id)
+      .eq('experiences.is_deleted', false)
+      .order('created_at', { ascending: false }),
+  ]);
+
+  const responses = (responsesData || []) as ExperienceResponse[];
 
   return (
     <ResponsesManager

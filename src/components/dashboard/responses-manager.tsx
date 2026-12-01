@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { MessageSquare, Star, Calendar } from 'lucide-react';
 import type { Experience, ExperienceResponse } from '@/types/database';
@@ -11,7 +12,10 @@ interface Props {
 }
 
 export function ResponsesManager({ responses, experiences }: Props) {
-  const expMap = new Map(experiences.map(e => [e.id, e]));
+  const expMap = useMemo(
+    () => new Map(experiences.map((e) => [e.id, e])),
+    [experiences]
+  );
 
   return (
     <div className="p-6">

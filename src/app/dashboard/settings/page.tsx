@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { getCachedUser } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { ROUTES } from '@/lib/constants';
 import { AccountSettings } from '@/components/dashboard/account-settings';
@@ -10,8 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SettingsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCachedUser();
   if (!user) redirect(ROUTES.LOGIN);
 
   return <AccountSettings userId={user.id} userEmail={user.email || ''} />;

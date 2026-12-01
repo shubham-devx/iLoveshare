@@ -18,11 +18,20 @@ import {
 } from '../src/lib/utils.ts';
 import {
   experienceCreateSchema,
+  experienceUpdateSchema,
   responseSubmissionSchema,
   contactFormSchema,
   profileUpdateSchema,
+  signupSchema,
+  verifyOtpSchema,
+  resendOtpSchema,
   sanitizePlainText,
 } from '../src/lib/validations.ts';
+import {
+  isDuplicateSignupResponse,
+  classifyOtpError,
+  getClientIp,
+} from '../src/lib/auth-utils.ts';
 import { checkRateLimit } from '../src/lib/rate-limit.ts';
 
 test('File upload limits enforce 4 photos and 5MB per photo', () => {
@@ -129,4 +138,140 @@ test('checkRateLimit enforces sliding window limit', () => {
   assert.equal(r2.allowed, true);
   assert.equal(r3.allowed, false);
   assert.equal(r3.remaining, 0);
+});
+
+test('signupSchema validates, normalizes email, and enforces password & terms', () => {
+  const valid = signupSchema.safeParse({
+    fullName: '  Priya Sharma  ',
+    email: '  Priya@Example.COM ',
+    password: 'Password1',
+    agreeToTerms: true,
+  });
+  assert.equal(valid.success, true);
+  if (valid.success) {
+    assert.equal(valid.data.fullName, 'Priya Sharma');
+    assert.equal(valid.data.email, 'priya@example.com');
+  }
+
+  assert.equal(
+    signupSchema.safeParse({
+      fullName: 'Priya',
+      email: 'priya@example.com',
+      password: 'weak',
+      agreeToTerms: true,
+    }).success,
+    false
+  );
+
+  assert.equal(
+    signupSchema.safeParse({
+      fullName: 'Priya',
+      email: 'priya@example.com',
+      password: 'Password1',
+      agreeToTerms: false,
+    }).success,
+    false
+  );
+});
+
+test('verifyOtpSchema and resendOtpSchema validate OTP format and email', () => {
+  assert.equal(
+    verifyOtpSchema.safeParse({ email: ' User@Example.com ', token: '123456' }).success,
+    true
+  );
+  assert.equal(
+    verifyOtpSchema.safeParse({ email: 'user@example.com', token: '12345678' }).success,
+    true
+  );
+  // Too short
+  assert.equal(
+    verifyOtpSchema.safeParse({ email: 'user@example.com', token: '12345' }).success,
+    false
+  );
+  // Non-numeric
+  assert.equal(
+    verifyOtpSchema.safeParse({ email: 'user@example.com', token: '12ab56' }).success,
+    false
+  );
+  assert.equal(
+    resendOtpSchema.safeParse({ email: 'user@example.com' }).success,
+    true
+  );
+  assert.equal(
+    resendOtpSchema.safeParse({ email: 'invalid-email' }).success,
+    false
+  );
+});
+
+test('isDuplicateSignupResponse detects explicit errors and masked empty identities', () => {
+  assert.equal(
+    isDuplicateSignupResponse({ code: 'user_already_exists', message: 'User already registered' }, null),
+    true
+  );
+  assert.equal(
+    isDuplicateSignupResponse(null, { identities: [] }),
+    true
+  );
+  assert.equal(
+    isDuplicateSignupResponse(null, { identities: [{ id: '1' }] }),
+    false
+  );
+  assert.equal(
+    isDuplicateSignupResponse({ message: 'Invalid password' }, null),
+    false
+  );
+});
+
+test('classifyOtpError distinguishes expired, invalid, and rate-limited OTPs', () => {
+  const expired = classifyOtpError({ code: 'otp_expired', message: 'Token has expired or is invalid' });
+  assert.equal(expired.code, 'expired');
+  assert.equal(expired.status, 400);
+
+  const rateLimited = classifyOtpError({ code: 'over_email_send_rate_limit', message: 'Too many requests' });
+  assert.equal(rateLimited.code, 'rate_limited');
+  assert.equal(rateLimited.status, 429);
+
+  const invalid = classifyOtpError({ message: 'Invalid token' });
+  assert.equal(invalid.code, 'invalid');
+  assert.equal(invalid.status, 400);
+});
+
+test('OTP brute-force rate limiting blocks after 5 attempts per email', () => {
+  const emailKey = `verify-otp:email:brute-${Date.now()}@example.com`;
+  for (let i = 0; i < 5; i++) {
+    assert.equal(checkRateLimit(emailKey, 5, 15 * 60_000).allowed, true);
+  }
+  const blocked = checkRateLimit(emailKey, 5, 15 * 60_000);
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.remaining, 0);
+
+  // Separate email remains unaffected
+  const otherKey = `verify-otp:email:other-${Date.now()}@example.com`;
+  assert.equal(checkRateLimit(otherKey, 5, 15 * 60_000).allowed, true);
+});
+
+test('getClientIp extracts first forwarded IP cleanly', () => {
+  const headers = new Headers({ 'x-forwarded-for': '203.0.113.10, 10.0.0.1' });
+  assert.equal(getClientIp(headers), '203.0.113.10');
+  assert.equal(getClientIp(new Headers()), 'unknown');
+});
+
+test('experienceUpdateSchema strips disallowed fields to prevent mass assignment', () => {
+  const parsed = experienceUpdateSchema.safeParse({
+    title: 'Updated Title',
+    status: 'archived',
+    user_id: 'attacker-id',
+    view_count: 99999,
+    is_deleted: true,
+    token: 'hijacked-token',
+  });
+  assert.equal(parsed.success, true);
+  if (parsed.success) {
+    assert.equal(parsed.data.title, 'Updated Title');
+    assert.equal(parsed.data.status, 'archived');
+    assert.equal('user_id' in parsed.data, false);
+    assert.equal('view_count' in parsed.data, false);
+    assert.equal('is_deleted' in parsed.data, false);
+    assert.equal('token' in parsed.data, false);
+  }
 });

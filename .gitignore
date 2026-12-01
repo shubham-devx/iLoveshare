@@ -46,3 +46,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Generated architecture analysis artifacts
+# May expose route inventory, database contracts, and integration details.
+/.github/modernize/rearchitecture/artifacts/

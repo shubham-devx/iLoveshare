@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { ROUTES } from '@/lib/constants';
 import { ExperienceWizard } from '@/components/create/wizard';
@@ -15,15 +15,13 @@ export default async function CreatePage({
 }: {
   searchParams: Promise<{ type?: string; draft?: string }>;
 }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const [user, params] = await Promise.all([getCachedUser(), searchParams]);
 
   if (!user) redirect(ROUTES.LOGIN);
 
-  const params = await searchParams;
-
   let initialExperience: Experience | null = null;
   if (params.draft) {
+    const supabase = await createClient();
     const { data } = await supabase
       .from('experiences')
       .select('*')

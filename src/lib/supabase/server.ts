@@ -46,7 +46,7 @@ export const getCachedProfile = cache(async (userId: string) => {
   const supabase = await createClient();
   const { data } = await supabase
     .from('profiles')
-    .select('*')
+    .select('id, email, full_name, avatar_url, bio, updated_at')
     .eq('id', userId)
     .single();
   return data as Profile | null;

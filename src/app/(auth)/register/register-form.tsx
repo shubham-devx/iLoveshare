@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -8,26 +8,20 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Mail, Lock, User, Sparkles, KeyRound, RefreshCw } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/lib/constants';
+import { signupSchema } from '@/lib/validations';
 
-const registerSchema = z.object({
-  fullName: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
-    .regex(/[0-9]/, 'Must contain at least one number'),
-  confirmPassword: z.string(),
-  agreeToTerms: z.boolean().refine((val) => val === true, 'You must agree to the terms'),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ['confirmPassword'],
-});
+const registerFormSchema = signupSchema
+  .extend({
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+  });
 
-type RegisterForm = z.infer<typeof registerSchema>;
+type RegisterForm = z.infer<typeof registerFormSchema>;
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -35,10 +29,16 @@ export default function RegisterPage() {
   const [emailSent, setEmailSent] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [otp, setOtp] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [otpError, setOtpError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const router = useRouter();
+
+  // Synchronous in-flight locks prevent duplicate submissions on double-click / Enter spam
+  const verifyLockRef = useRef(false);
+  const resendLockRef = useRef(false);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -48,91 +48,158 @@ export default function RegisterPage() {
     return () => clearTimeout(timer);
   }, [resendCooldown]);
 
+  // Pre-warm the dashboard bundle as soon as the user reaches OTP verification
+  useEffect(() => {
+    if (emailSent) {
+      router.prefetch(ROUTES.DASHBOARD);
+    }
+  }, [emailSent, router]);
+
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<RegisterForm>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(registerFormSchema),
   });
 
   const onSubmit = async (data: RegisterForm) => {
-    const supabase = createClient();
+    setFormError(null);
 
-    const { data: authData, error } = await supabase.auth.signUp({
-      email: data.email,
-      password: data.password,
-      options: {
-        data: {
-          full_name: data.fullName,
-        },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: data.fullName,
+          email: data.email,
+          password: data.password,
+          agreeToTerms: data.agreeToTerms,
+        }),
+      });
 
-    if (error) {
-      toast.error(error.message || 'Registration failed. Please try again.');
-      return;
+      const payload = (await res.json().catch(() => ({}))) as {
+        requiresVerification?: boolean;
+        error?: string;
+        code?: string;
+      };
+
+      if (!res.ok) {
+        const msg = payload.error || 'Registration failed. Please try again.';
+        setFormError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      if (!payload.requiresVerification) {
+        toast.success('Account created! Welcome to iLoveShares 🎉');
+        router.replace(ROUTES.DASHBOARD);
+        return;
+      }
+
+      setRegisteredEmail(data.email.trim().toLowerCase());
+      setEmailSent(true);
+      setOtp('');
+      setOtpError(null);
+      setResendCooldown(60);
+      toast.success('Verification code sent! Please check your email.');
+    } catch {
+      const msg = 'Network error. Please check your connection and try again.';
+      setFormError(msg);
+      toast.error(msg);
     }
-
-    // If email confirmation is disabled in Supabase, session is active immediately
-    if (authData.session) {
-      toast.success('Account created! Welcome to iLoveShare 🎉');
-      router.push(ROUTES.DASHBOARD);
-      router.refresh();
-      return;
-    }
-
-    setRegisteredEmail(data.email);
-    setEmailSent(true);
-    setResendCooldown(60);
-    toast.success('Verification code sent! Please check your email.');
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (verifyLockRef.current) return;
+
     const cleaned = otp.replace(/\s+/g, '');
     if (cleaned.length < 6) {
-      toast.error('Please enter the verification code from your email.');
+      const msg = 'Please enter the verification code from your email.';
+      setOtpError(msg);
+      toast.error(msg);
       return;
     }
 
+    verifyLockRef.current = true;
     setIsVerifying(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.verifyOtp({
-      email: registeredEmail,
-      token: cleaned,
-      type: 'signup',
-    });
-    setIsVerifying(false);
+    setOtpError(null);
 
-    if (error) {
-      toast.error(error.message || 'Invalid or expired code. Please try again.');
-      return;
+    let navigated = false;
+    try {
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: registeredEmail,
+          token: cleaned,
+        }),
+      });
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        verified?: boolean;
+        error?: string;
+        code?: string;
+      };
+
+      if (!res.ok || !payload.verified) {
+        const msg = payload.error || 'Invalid or expired code. Please try again.';
+        setOtpError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      navigated = true;
+      toast.success('Email verified! Welcome to iLoveShares 🎉');
+      router.replace(ROUTES.DASHBOARD);
+    } catch {
+      const msg = 'Network error while verifying code. Please try again.';
+      setOtpError(msg);
+      toast.error(msg);
+    } finally {
+      if (!navigated) {
+        setIsVerifying(false);
+        verifyLockRef.current = false;
+      }
     }
-
-    toast.success('Email verified! Welcome to iLoveShare 🎉');
-    router.push(ROUTES.DASHBOARD);
-    router.refresh();
   };
 
   const handleResendCode = async () => {
-    if (resendCooldown > 0 || !registeredEmail) return;
+    if (resendCooldown > 0 || !registeredEmail || resendLockRef.current) return;
+    resendLockRef.current = true;
     setIsResending(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.resend({
-      type: 'signup',
-      email: registeredEmail,
-    });
-    setIsResending(false);
+    setOtpError(null);
 
-    if (error) {
-      toast.error(error.message || 'Failed to resend code. Please wait a moment.');
-      return;
+    try {
+      const res = await fetch('/api/auth/resend-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: registeredEmail }),
+      });
+
+      const payload = (await res.json().catch(() => ({}))) as {
+        sent?: boolean;
+        error?: string;
+      };
+
+      if (!res.ok || !payload.sent) {
+        const msg = payload.error || 'Failed to resend code. Please wait a moment.';
+        setOtpError(msg);
+        toast.error(msg);
+        return;
+      }
+
+      setResendCooldown(60);
+      toast.success('A new verification code has been sent!');
+    } catch {
+      const msg = 'Network error while resending code. Please try again.';
+      setOtpError(msg);
+      toast.error(msg);
+    } finally {
+      setIsResending(false);
+      resendLockRef.current = false;
     }
-
-    setResendCooldown(60);
-    toast.success('A new 6-digit verification code has been sent!');
   };
 
   if (emailSent) {
@@ -157,18 +224,29 @@ export default function RegisterPage() {
               autoComplete="one-time-code"
               maxLength={8}
               value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 8))}
+              disabled={isVerifying}
+              onChange={(e) => {
+                setOtp(e.target.value.replace(/[^0-9]/g, '').slice(0, 8));
+                if (otpError) setOtpError(null);
+              }}
               placeholder="Enter verification code"
-              className="w-full h-12 pl-10 pr-4 rounded-xl border border-brand-border bg-brand-surface text-brand-text placeholder:text-brand-muted text-center text-lg font-mono tracking-[0.25em] focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent transition-all"
+              aria-invalid={Boolean(otpError)}
+              className="w-full h-12 pl-10 pr-4 rounded-xl border border-brand-border bg-brand-surface text-brand-text placeholder:text-brand-muted text-center text-lg font-mono tracking-[0.25em] focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent transition-all disabled:opacity-60"
             />
           </div>
+
+          {otpError && (
+            <p role="alert" className="text-xs text-red-500 text-center">
+              {otpError}
+            </p>
+          )}
 
           <Button
             type="submit"
             className="w-full btn-primary"
             size="lg"
             loading={isVerifying}
-            disabled={otp.length < 6}
+            disabled={otp.length < 6 || isVerifying}
           >
             Verify &amp; Continue
           </Button>
@@ -182,7 +260,7 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={handleResendCode}
-              disabled={resendCooldown > 0 || isResending}
+              disabled={resendCooldown > 0 || isResending || isVerifying}
               className="inline-flex items-center gap-1 text-brand-primary font-medium hover:underline disabled:opacity-50 disabled:no-underline"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
@@ -191,11 +269,13 @@ export default function RegisterPage() {
             <span className="text-brand-border">|</span>
             <button
               type="button"
+              disabled={isVerifying}
               onClick={() => {
                 setEmailSent(false);
                 setOtp('');
+                setOtpError(null);
               }}
-              className="text-brand-muted hover:text-brand-text hover:underline"
+              className="text-brand-muted hover:text-brand-text hover:underline disabled:opacity-50"
             >
               Use another email
             </button>
@@ -220,6 +300,15 @@ export default function RegisterPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {formError && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl border border-red-200 bg-red-50 dark:border-red-500/30 dark:bg-red-500/10 text-xs text-red-600 dark:text-red-400"
+          >
+            {formError}
+          </div>
+        )}
+
         <div className="relative">
           <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-muted" />
           <input
@@ -300,6 +389,7 @@ export default function RegisterPage() {
           className="w-full btn-primary"
           size="lg"
           loading={isSubmitting}
+          disabled={isSubmitting}
         >
           <Sparkles className="w-4 h-4 mr-2" />
           Create Free Account

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { ROUTES } from '@/lib/constants';
 import { SurprisesManager } from '@/components/dashboard/surprises-manager';
@@ -14,20 +14,21 @@ export default async function SurprisesPage({
 }: {
   searchParams: Promise<{ published?: string }>;
 }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCachedUser();
 
   if (!user) redirect(ROUTES.LOGIN);
 
-  const { data: experiences } = await supabase
-    .from('experiences')
-    .select('*')
-    .eq('user_id', user.id)
-    .eq('is_deleted', false)
-    .neq('status', 'deleted')
-    .order('created_at', { ascending: false });
-
-  const params = await searchParams;
+  const supabase = await createClient();
+  const [{ data: experiences }, params] = await Promise.all([
+    supabase
+      .from('experiences')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('is_deleted', false)
+      .neq('status', 'deleted')
+      .order('created_at', { ascending: false }),
+    searchParams,
+  ]);
 
   return (
     <div className="max-w-6xl mx-auto">

@@ -32,8 +32,7 @@ export function AccountSettings({ userId, userEmail }: Props) {
     const supabase = createClient();
     await supabase.auth.signOut();
     toast.success('Signed out successfully.');
-    router.push(ROUTES.HOME);
-    router.refresh();
+    router.replace(ROUTES.HOME);
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -76,7 +75,7 @@ export function AccountSettings({ userId, userEmail }: Props) {
 
     await supabase.auth.signOut();
     toast.success('Account deleted. We\'re sorry to see you go. 💔');
-    router.push(ROUTES.HOME);
+    router.replace(ROUTES.HOME);
   };
 
   return (

@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { User, Mail, Edit2, Save, Camera } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import type { Profile } from '@/types/database';
@@ -21,19 +20,24 @@ export function ProfileSettings({ profile, userEmail }: Props) {
 
   const handleSave = async () => {
     setIsSaving(true);
-    const supabase = createClient();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase.from('profiles') as any)
-      .update({ full_name: fullName, bio, updated_at: new Date().toISOString() })
-      .eq('id', profile?.id);
-
-    if (error) {
-      toast.error('Failed to update profile: ' + error.message);
-    } else {
-      toast.success('Profile updated! 🎉');
-      setEditing(false);
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_name: fullName.trim(), bio: bio.trim() }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        toast.error('Failed to update profile: ' + (payload.error || 'Unknown error'));
+      } else {
+        toast.success('Profile updated! 🎉');
+        setEditing(false);
+      }
+    } catch {
+      toast.error('Network error while updating profile. Please try again.');
+    } finally {
+      setIsSaving(false);
     }
-    setIsSaving(false);
   };
 
   return (

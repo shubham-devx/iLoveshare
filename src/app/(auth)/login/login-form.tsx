@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -25,6 +25,10 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get('redirectedFrom') || ROUTES.DASHBOARD;
 
+  useEffect(() => {
+    router.prefetch(redirectTo);
+  }, [router, redirectTo]);
+
   const {
     register,
     handleSubmit,
@@ -47,8 +51,7 @@ function LoginContent() {
     }
 
     toast.success('Welcome back! 💕');
-    router.push(redirectTo);
-    router.refresh();
+    router.replace(redirectTo);
   };
 
   return (

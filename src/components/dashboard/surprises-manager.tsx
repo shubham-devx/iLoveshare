@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -9,8 +10,15 @@ import {
 } from 'lucide-react';
 import type { Experience } from '@/types/database';
 import { Button } from '@/components/ui/button';
-import { QRCodeCard } from '@/components/ui/qr-code';
 import { createClient } from '@/lib/supabase/client';
+
+const QRCodeCard = dynamic(
+  () => import('@/components/ui/qr-code').then((m) => m.QRCodeCard),
+  {
+    ssr: false,
+    loading: () => <div className="h-44 w-44 mx-auto rounded-2xl bg-brand-border/40 animate-pulse" />,
+  }
+);
 import { toast } from 'sonner';
 import { formatDate, generateToken, getExperienceShareUrl, cn } from '@/lib/utils';
 import Link2 from 'next/link';
@@ -49,10 +57,14 @@ export function SurprisesManager({ experiences: initialExperiences, userId, newl
     token: newlyPublishedToken || null,
   });
 
-  const filtered = experiences.filter((e) => {
-    if (filter === 'all') return true;
-    return e.status === filter;
-  });
+  const filtered = useMemo(
+    () =>
+      experiences.filter((e) => {
+        if (filter === 'all') return true;
+        return e.status === filter;
+      }),
+    [experiences, filter]
+  );
 
   const handleCopyLink = (token: string) => {
     navigator.clipboard.writeText(getExperienceShareUrl(token));

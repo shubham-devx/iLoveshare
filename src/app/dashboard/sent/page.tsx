@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getCachedUser } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { ROUTES } from '@/lib/constants';
 import { SentExperiences } from '@/components/dashboard/sent-experiences';
@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default async function SentPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCachedUser();
   if (!user) redirect(ROUTES.LOGIN);
 
+  const supabase = await createClient();
   const { data } = await supabase
     .from('experiences')
     .select('*')

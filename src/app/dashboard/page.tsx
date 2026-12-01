@@ -1,7 +1,9 @@
+import { Suspense } from 'react';
 import { createClient, getCachedUser, getCachedProfile } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { ROUTES } from '@/lib/constants';
 import { DashboardOverview } from '@/components/dashboard/overview';
+import DashboardLoading from './loading';
 import type { Metadata } from 'next';
 import type { Experience } from '@/types/database';
 
@@ -12,22 +14,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function DashboardPage() {
-  const user = await getCachedUser();
-
-  if (!user) redirect(ROUTES.LOGIN);
-
+async function DashboardOverviewLoader({ userId }: { userId: string }) {
   const supabase = await createClient();
 
-  const [profile, allExperiencesResult] = await Promise.all([
-    getCachedProfile(user.id),
+  const [profile, allExperiencesResult, responsesResult] = await Promise.all([
+    getCachedProfile(userId),
     supabase
       .from('experiences')
-      .select('*')
-      .eq('user_id', user.id)
+      .select('id, title, type, status, recipient_name, view_count, scheduled_at, created_at')
+      .eq('user_id', userId)
       .eq('is_deleted', false)
       .order('created_at', { ascending: false }),
+    supabase
+      .from('experience_responses')
+      .select('star_rating, experiences!inner(user_id, is_deleted)')
+      .eq('experiences.user_id', userId)
+      .eq('experiences.is_deleted', false),
   ]);
+
   const allExperiences = (allExperiencesResult.data || []) as Experience[];
   const recentExperiences = allExperiences.slice(0, 5);
   const totalExperiences = allExperiences.length;
@@ -39,25 +43,13 @@ export default async function DashboardPage() {
     .sort((a, b) => (a.scheduled_at! > b.scheduled_at! ? 1 : -1))
     .slice(0, 3);
 
-  const expIds = allExperiences.map((e) => e.id);
-  let totalResponses = 0;
-  let avgRating = 0;
-
-  if (expIds.length > 0) {
-    const { data: responses } = (await supabase
-      .from('experience_responses')
-      .select('star_rating')
-      .in('experience_id', expIds)) as { data: Array<{ star_rating: number | null }> | null };
-
-    if (responses) {
-      totalResponses = responses.length;
-      const rated = responses.filter((r) => typeof r.star_rating === 'number' && r.star_rating > 0);
-      if (rated.length > 0) {
-        const sum = rated.reduce((acc, r) => acc + (r.star_rating || 0), 0);
-        avgRating = Number((sum / rated.length).toFixed(1));
-      }
-    }
-  }
+  const responses = (responsesResult.data || []) as Array<{ star_rating: number | null }>;
+  const totalResponses = responses.length;
+  const rated = responses.filter((r) => typeof r.star_rating === 'number' && r.star_rating > 0);
+  const avgRating =
+    rated.length > 0
+      ? Number((rated.reduce((acc, r) => acc + (r.star_rating || 0), 0) / rated.length).toFixed(1))
+      : 0;
 
   return (
     <DashboardOverview
@@ -71,5 +63,17 @@ export default async function DashboardPage() {
       recentExperiences={recentExperiences}
       upcomingScheduled={upcomingScheduled}
     />
+  );
+}
+
+export default async function DashboardPage() {
+  const user = await getCachedUser();
+
+  if (!user) redirect(ROUTES.LOGIN);
+
+  return (
+    <Suspense fallback={<DashboardLoading />}>
+      <DashboardOverviewLoader userId={user.id} />
+    </Suspense>
   );
 }

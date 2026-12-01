@@ -110,8 +110,7 @@ export function DashboardSidebar() {
     const supabase = createClient();
     await supabase.auth.signOut();
     toast.success('Signed out successfully');
-    router.push(ROUTES.HOME);
-    router.refresh();
+    router.replace(ROUTES.HOME);
   };
 
   return (

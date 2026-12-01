@@ -48,6 +48,10 @@ export const experienceCreateSchema = z.object({
     .nullable(),
 });
 
+export const experienceUpdateSchema = experienceCreateSchema.partial().extend({
+  published_at: z.string().optional().nullable(),
+});
+
 export const responseSubmissionSchema = z.object({
   token: z.string().min(8).max(128),
   response_type: z.string().min(1).max(50),
@@ -65,8 +69,61 @@ export const contactFormSchema = z.object({
 });
 
 export const profileUpdateSchema = z.object({
-  full_name: z.string().min(1).max(120).optional(),
-  bio: z.string().max(500).optional().nullable(),
+  full_name: z
+    .string()
+    .transform((value) => value.replace(/[\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim())
+    .pipe(z.string().min(1, 'Full name is required').max(120, 'Full name is too long')),
+  bio: z
+    .string()
+    .transform((value) => value.replace(/[\u0000-\u001F\u007F]/g, '').trim())
+    .pipe(z.string().max(500, 'Bio is too long'))
+    .optional()
+    .default(''),
+}).strict();
+
+export const signupSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Name must be at least 2 characters')
+    .max(120, 'Name must be under 120 characters'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Please enter a valid email address')
+    .max(200),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128, 'Password is too long')
+    .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
+    .regex(/[0-9]/, 'Must contain at least one number'),
+  agreeToTerms: z.literal(true, {
+    message: 'You must agree to the terms',
+  }),
+});
+
+export const verifyOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Please enter a valid email address')
+    .max(200),
+  token: z
+    .string()
+    .trim()
+    .regex(/^\d{6,8}$/, 'Verification code must be 6 to 8 digits'),
+});
+
+export const resendOtpSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Please enter a valid email address')
+    .max(200),
 });
 
 export function sanitizePlainText(input: string): string {
