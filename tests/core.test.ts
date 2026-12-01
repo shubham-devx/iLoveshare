@@ -8,6 +8,8 @@ import {
   ALLOWED_IMAGE_TYPES,
   ALLOWED_PDF_TYPES,
   ALLOWED_AUDIO_TYPES,
+  MAX_AVATAR_SIZE_BYTES,
+  ALLOWED_AVATAR_TYPES,
 } from '../src/lib/constants.ts';
 import {
   generateToken,
@@ -25,6 +27,7 @@ import {
   signupSchema,
   verifyOtpSchema,
   resendOtpSchema,
+  publicShareTokenSchema,
   sanitizePlainText,
 } from '../src/lib/validations.ts';
 import {
@@ -43,6 +46,10 @@ test('File upload limits enforce 4 photos and 5MB per photo', () => {
   assert.ok(ALLOWED_IMAGE_TYPES.includes('image/png'));
   assert.ok(ALLOWED_PDF_TYPES.includes('application/pdf'));
   assert.ok(ALLOWED_AUDIO_TYPES.includes('audio/mpeg'));
+  assert.equal(MAX_AVATAR_SIZE_BYTES, 2 * 1024 * 1024);
+  assert.ok(ALLOWED_AVATAR_TYPES.includes('image/jpeg'));
+  assert.ok(ALLOWED_AVATAR_TYPES.includes('image/png'));
+  assert.ok(ALLOWED_AVATAR_TYPES.includes('image/webp'));
 });
 
 test('generateToken produces unguessable URL-safe unique tokens', () => {
@@ -52,6 +59,13 @@ test('generateToken produces unguessable URL-safe unique tokens', () => {
   assert.equal(t2.length, 32);
   assert.notEqual(t1, t2);
   assert.match(t1, /^[A-Za-z0-9]+$/);
+});
+
+test('public share token validation rejects invalid identifiers', () => {
+  assert.equal(publicShareTokenSchema.safeParse('abc12345').success, true);
+  assert.equal(publicShareTokenSchema.safeParse('../private').success, false);
+  assert.equal(publicShareTokenSchema.safeParse('short').success, false);
+  assert.equal(publicShareTokenSchema.safeParse('x'.repeat(129)).success, false);
 });
 
 test('utility helpers format and validate properly', () => {
@@ -125,6 +139,11 @@ test('contactFormSchema and profileUpdateSchema validate inputs', () => {
     }).success,
     true
   );
+
+  assert.equal(profileUpdateSchema.safeParse({ full_name: '', bio: 'Bio' }).success, false);
+  assert.equal(profileUpdateSchema.safeParse({ full_name: 'Riya', bio: 'x'.repeat(501) }).success, false);
+  assert.equal(profileUpdateSchema.safeParse({ full_name: 'Riya', bio: '', email: 'other@example.com' }).success, false);
+  assert.equal(profileUpdateSchema.safeParse({ full_name: 'Riya', bio: '', role: 'admin' }).success, false);
 
   assert.equal(sanitizePlainText('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;');
 });

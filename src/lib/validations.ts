@@ -126,6 +126,11 @@ export const resendOtpSchema = z.object({
     .max(200),
 });
 
+export const publicShareTokenSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9]{8,128}$/, 'Invalid public share token');
+
 export function sanitizePlainText(input: string): string {
   return input
     .replace(/</g, '&lt;')

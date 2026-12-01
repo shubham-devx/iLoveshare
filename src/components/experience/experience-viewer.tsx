@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -30,8 +31,13 @@ import { LoveTimeline } from '@/components/creative/love-timeline';
 import { CountdownGate } from '@/components/creative/countdown-gate';
 import { PasscodeGate } from '@/components/creative/passcode-gate';
 
+type PublicExperience = Omit<
+  Experience,
+  'id' | 'user_id' | 'view_count' | 'created_at' | 'updated_at' | 'is_deleted' | 'deleted_at'
+>;
+
 interface Props {
-  experience: Experience;
+  experience: PublicExperience;
   attachments: ExperienceAttachment[];
   initiallyScheduledFuture?: boolean;
 }
@@ -450,10 +456,11 @@ export function ExperienceViewer({
                   <div className="grid grid-cols-2 gap-3 mb-8">
                     {photos.map((photo) => (
                       <div key={photo.id} className="aspect-square rounded-2xl overflow-hidden shadow-soft">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <Image
                           src={photo.url}
                           alt={photo.file_name || 'Memory photo'}
+                          fill
+                          sizes="(max-width: 768px) 50vw, 320px"
                           className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
                         />
                       </div>
@@ -670,7 +677,7 @@ function ResponseSection({
   accentColor,
   language,
 }: {
-  experience: Experience;
+  experience: PublicExperience;
   onRespond: (value: string) => void;
   submitted: boolean;
   accentColor: string;

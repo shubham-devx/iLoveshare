@@ -65,14 +65,13 @@ export function AccountSettings({ userId, userEmail }: Props) {
       return;
     }
     setIsDeleting(true);
+    const response = await fetch('/api/profile', { method: 'DELETE' });
+    if (!response.ok) {
+      toast.error('Failed to deactivate account');
+      setIsDeleting(false);
+      return;
+    }
     const supabase = createClient();
-    // Soft-delete profile
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase.from('profiles') as any).update({
-      is_deleted: true,
-      deleted_at: new Date().toISOString(),
-    }).eq('id', userId);
-
     await supabase.auth.signOut();
     toast.success('Account deleted. We\'re sorry to see you go. 💔');
     router.replace(ROUTES.HOME);
